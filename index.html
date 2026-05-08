@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moosweb | 261 Frame Precision</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.34/dist/lenis.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #000; color: white; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        #scroll-canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; }
+        #fade-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: black; z-index: 5; opacity: 0; pointer-events: none; }
+        .pin-container { position: relative; z-index: 10; height: 100vh; }
+        section { position: absolute; top: 0; left: 0; width: 100%; height: 100vh; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+        .glass-card { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); padding: 60px 80px; border-radius: 40px; opacity: 0; transform: translateY(40px); }
+        h1 { font-size: clamp(3rem, 10vw, 6rem); text-transform: uppercase; letter-spacing: 10px; }
+    </style>
+</head>
+<body>
+
+    <canvas id="scroll-canvas"></canvas>
+    <div id="fade-overlay"></div>
+
+    <div class="pin-container">
+        <section id="section-1"><div class="glass-card"><h1>FUTURE</h1></div></section>
+        <section id="section-2"><div class="glass-card"><h1>AGENCY</h1></div></section>
+        <section id="section-3"><div class="glass-card"><h1>EVOLVE</h1></div></section>
+    </div>
+
+    <script>
+        const lenis = new Lenis({ lerp: 0.05 });
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+
+        gsap.registerPlugin(ScrollTrigger);
+        const canvas = document.getElementById("scroll-canvas");
+        const context = canvas.getContext("2d");
+        const fadeOverlay = document.getElementById("fade-overlay");
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const frameCount = 261; 
+        const currentFrame = index => `./frames/frame_ (${index + 1}).png`;
+        const images = [];
+        const sequence = { frame: 0 };
+
+        for (let i = 0; i < frameCount; i++) {
+            const img = new Image();
+            img.src = currentFrame(i);
+            images.push(img);
+        }
+
+        const tl = gsap.timeline({
+            scrollTrigger: {
+                trigger: ".pin-container",
+                pin: true,
+                start: "top top",
+                end: "+=35000", 
+                scrub: 1
+            }
+        });
+
+        // 1. MASTER ANIMATION (All 261 frames)
+        tl.to(sequence, {
+            frame: frameCount - 1,
+            snap: "frame",
+            ease: "none",
+            duration: 1, 
+            onUpdate: render
+        }, 0);
+
+        // --- 2. HEADING 1: FUTURE (Frames 1 - 33) ---
+        // 33 / 261 = approx 0.12 of the timeline
+        tl.to("#section-1 .glass-card", { opacity: 1, y: 0, duration: 0.05 }, 0.01);
+        tl.to("#section-1 .glass-card", { opacity: 0, y: -40, duration: 0.05 }, 0.12);
+        
+        // Transition Fade at Frame 33-34
+        tl.to(fadeOverlay, { opacity: 1, duration: 0.02 }, 0.11);
+        tl.to(fadeOverlay, { opacity: 0, duration: 0.02 }, 0.13);
+
+        // --- 3. HEADING 2: AGENCY (Frames 34 - 114) ---
+        // 114 / 261 = approx 0.43 of the timeline
+        tl.to("#section-2 .glass-card", { opacity: 1, y: 0, duration: 0.05 }, 0.14);
+        tl.to("#section-2 .glass-card", { opacity: 0, y: -40, duration: 0.05 }, 0.43);
+
+        // Transition Fade at Frame 114-115
+        tl.to(fadeOverlay, { opacity: 1, duration: 0.02 }, 0.42);
+        tl.to(fadeOverlay, { opacity: 0, duration: 0.02 }, 0.44);
+
+        // --- 4. HEADING 3: EVOLVE (Frames 115 - 261) ---
+        tl.to("#section-3 .glass-card", { opacity: 1, y: 0, duration: 0.05 }, 0.45);
+
+        images[0].onload = render;
+
+        function render() {
+            const img = images[sequence.frame];
+            if (!img || !img.complete) return;
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            const canvasRatio = canvas.width / canvas.height;
+            const imgRatio = img.width / img.height;
+            let drawWidth, drawHeight, offsetX, offsetY;
+
+            if (canvasRatio > imgRatio) {
+                drawWidth = canvas.width; drawHeight = canvas.width / imgRatio;
+                offsetX = 0; offsetY = (canvas.height - drawHeight) / 2;
+            } else {
+                drawWidth = canvas.height * imgRatio; drawHeight = canvas.height;
+                offsetX = (canvas.width - drawWidth) / 2; offsetY = 0;
+            }
+            context.drawImage(img, offsetX, offsetY, drawWidth, drawHeight);
+        }
+
+        window.addEventListener("resize", () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            render();
+        });
+    </script>
+</body>
+</html>
